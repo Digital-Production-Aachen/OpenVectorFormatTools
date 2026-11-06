@@ -77,7 +77,7 @@ namespace OpenVectorFormat.EOSReaderWriter
         }
 
         // --- Inherited abstract methods ---
-        // Need to / must be implemented.
+        // Needs to / must be implemented.
         public override Job JobShell
         {
             get
@@ -179,6 +179,9 @@ namespace OpenVectorFormat.EOSReaderWriter
 
             _filename = filename;
 
+            int?[] hatchExposureTypes = { 1, 2, 3, 7, 8 };
+            int?[] contourExposureTypes = { 4, 5, 6, 10 };
+
             if (fileExtension == ".evb")
             {
                 _evbReader = new BinaryReader(File.Open(filename, FileMode.Open, FileAccess.Read));
@@ -190,8 +193,6 @@ namespace OpenVectorFormat.EOSReaderWriter
                 if (firstVector.LaserPowerW == null || firstVector.LaserScannerIndex == 255 || firstVector.LaserScannerIndex == null || firstVector.ExposureType == -1 || firstVector.ExposureType == null)
                     throw new InvalidDataException("The first Vector cannot have placeholder values");
 
-                int?[] hatchExposureTypes = { 1, 2, 3, 7, 8 };
-                int?[] contourExposureTypes = { 4, 5, 6, 10 };
 
                 // go through each layer
                 foreach (var paar in vectors)
@@ -252,26 +253,30 @@ namespace OpenVectorFormat.EOSReaderWriter
                 try
                 {
                     string dir = Directory.GetCurrentDirectory()+"\\temp";
-                    Wrap.EosError[] error = new Wrap.EosError[8];
-                    error[0] = Wrap.Eos_InitializeApi("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.log.config");
-                    error[1] = Wrap.EosTaskGen_LoadMachineConfiguration("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\DefaultMachineConfigs\\M291");
-                    error[2] = Wrap.EosTaskGen_LoadOpenJz(Wrap.DllName, null);
-                    error[3] = Wrap.EosTaskGen_BeginPreviewCreation(1/*, EOS_VECTORTYPES v*/);
-                    error[4] = Wrap.EosTaskGen_WaitForPreviewCreation(/*EOS_INFINITE_DURATION*/);
-                    error[5] = Wrap.EosTaskGen_GetPreviewCreationResult();
-                    bool debugBool = false;
-                    error[6] = Wrap.EosTaskGen_GetPreviewData2(ref debugBool, ref debugBool); //* pointers
-                    error[7] = Wrap.Eos_DeinitializeApi();
+                    EOS_API.EosError[] error = new EOS_API.EosError[8];
+                    error[0] = EOS_API.Eos_InitializeApi("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.log.config");
+                    error[1] = EOS_API.EosTaskGen_LoadMachineConfiguration("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\DefaultMachineConfigs\\M291");
+                    error[2] = EOS_API.EosTaskGen_LoadOpenJz(EOS_API.DllName, null);
+                    error[3] = EOS_API.EosTaskGen_BeginPreviewCreation(1/*, EOS_VECTORTYPES v*/);
+                    error[4] = EOS_API.EosTaskGen_WaitForPreviewCreation();
+                    error[5] = EOS_API.EosTaskGen_GetPreviewCreationResult();
+
+                    EOS_API.ExposureVector[] test = new EOS_API.ExposureVector[42];
+                    EOS_API.ExposureData db = new EOS_API.ExposureData();
+                    error[6] = EOS_API.EosTaskGen_GetPreviewData2(ref test, ref db);
+                    error[7] = EOS_API.Eos_DeinitializeApi();
                     // delete the temporary directory
-                    if (error[2] == Wrap.EosError.EOS_ERR_NO_ERROR) Directory.Delete(dir, true);
+                    if (error[2] == EOS_API.EosError.EOS_ERR_NO_ERROR) Directory.Delete(dir, true);
                     //* debug
                     for (int i = 0; i < error.Length; i++)
-                        if (error[i] != Wrap.EosError.EOS_ERR_NO_ERROR) 
+                        if (error[i] != EOS_API.EosError.EOS_ERR_NO_ERROR) 
                             throw new Exception("Die Funktion an Stelle " + i + " hat den Fehlercode " + error[i] + " ausgegeben");
+                    var one = test.Length;
+                    var two = db.scannerSpeed_MmPerS;
                 }
                 catch (Exception e)
                 {
-                    Wrap.Eos_DeinitializeApi();
+                    EOS_API.Eos_DeinitializeApi();
                     throw e;
                 }
                 /*using(ZipArchive archive = new ZipArchive(new FileStream(filename, FileMode.Open, FileAccess.Read)))
@@ -281,6 +286,26 @@ namespace OpenVectorFormat.EOSReaderWriter
                     ZipArchiveEntry openjobFile = archive.Entries.Where(file => file.Name.Length > 8).Where(file => file.Name.Substring((int)file.Length - 8).Equals(".openjob")).First();
                 }*/
                 throw new NotImplementedException();
+
+                EOS_API.ExposureVector v = new EOS_API.ExposureVector(); //* only temporary, replace with the array later
+                if (v.exposureDataIndex == 1) {
+                    //* make new vectorblock
+                } else {
+                    if (hatchExposureTypes.Contains(v.exposureDataIndex)) {
+                        if (_currentVectorBlock.Hatches == null) _currentVectorBlock.Hatches = new VectorBlock.Types.Hatches();
+                        _currentVectorBlock.Hatches.Points.Add((float)v.start.x);
+                        _currentVectorBlock.Hatches.Points.Add((float)v.start.y);
+                        _currentVectorBlock.Hatches.Points.Add((float)v.end.x);
+                        _currentVectorBlock.Hatches.Points.Add((float)v.end.y);
+                    }
+                    if (contourExposureTypes.Contains(v.exposureDataIndex)) {
+                        if (_currentVectorBlock.LineSequence == null) _currentVectorBlock.LineSequence = new VectorBlock.Types.LineSequence();
+                        _currentVectorBlock.LineSequence.Points.Add((float)v.start.x);
+                        _currentVectorBlock.LineSequence.Points.Add((float)v.start.y);
+                        _currentVectorBlock.LineSequence.Points.Add((float)v.end.x);
+                        _currentVectorBlock.LineSequence.Points.Add((float)v.end.y);
+                    }
+                }
             }
         }
 
@@ -361,7 +386,7 @@ namespace OpenVectorFormat.EOSReaderWriter
         public Dictionary<uint, List<VectorData>> ReadAllEVBLayers()
         => _evbTable.Keys.ToDictionary(li => li, ReadEVBLayer);
 
-        public static class Wrap
+        public static class EOS_API
         {
             internal const string DllName = "V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.dll";
 
@@ -645,30 +670,60 @@ namespace OpenVectorFormat.EOSReaderWriter
                 EOS_ERR_UNEXPECTED_ERROR = 32767
             }
 
-            [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError Eos_InitializeApi(string logPath = null);
+            [StructLayout(LayoutKind.Sequential)]
+            public struct ExposureVector
+            {
+                public Point2d start;
+                public Point2d end;
+                public int? exposureDataIndex; //* siehe ExposureType
+                //* double timestamp_us; //* schauen ob auch ohne geht
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public struct Point2d
+            {
+                public double x;
+                public double y;
+            }
+
+            [StructLayout(LayoutKind.Sequential)]
+            public class ExposureData
+            {
+                public int partId;
+                public double laserPower;
+                public  /*/exposureType*/int? exposureType;
+                public byte laserScannerIndex;
+                public double scannerSpeed_MmPerS;
+                /*public   double pulsedWaverPeriodTime;
+                public  double pulsedWavePowerOnTime;      //* schauen ob auch ohne geht
+                public  double pulsedWavePowerOnDelay;*/
+            }
+
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError Eos_DeinitializeApi();
+            public static extern EosError Eos_InitializeApi(string logPath = null); //* dun, aber wie Lizenz?
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_LoadOpenJz(string pathToOpenJz, string tempExtractPath);
+            public static extern EosError Eos_DeinitializeApi(); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_LoadMachineConfiguration(string configPath);
+            public static extern EosError EosTaskGen_LoadOpenJz(string pathToOpenJz, string tempExtractPath); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_BeginPreviewCreation(uint layerIndex/*, Vectortypes vectorTypes*/);
+            public static extern EosError EosTaskGen_LoadMachineConfiguration(string configPath); //* dun
+
+            [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+            public static extern EosError EosTaskGen_BeginPreviewCreation(uint layerIndex/*, vecortypes vectorTypes*/); //* was ist vectortypes? I'd implement as a byte with 1,2,3 as values ('|' works)
             //* layerIndex fängt bei 1 an 
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_WaitForPreviewCreation(double millisecWaitTime = double.PositiveInfinity);
+            public static extern EosError EosTaskGen_WaitForPreviewCreation(double millisecWaitTime = double.PositiveInfinity); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_GetPreviewCreationResult();
+            public static extern EosError EosTaskGen_GetPreviewCreationResult(); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_GetPreviewData2(ref bool previewData, ref bool exposureData);
+            public static extern EosError EosTaskGen_GetPreviewData2(ref ExposureVector[] previewData, ref ExposureData exposureData); // ** => ByRef class, nicht struct
             //* in C: GetPreviewData(EOS_EXPOSURE_VECTOR_ARRAY const **previewData, EOS_EXPOSURE_DATA_ARRAY const **exposureData)
         }
     }
