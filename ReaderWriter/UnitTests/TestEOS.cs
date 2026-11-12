@@ -60,7 +60,7 @@ namespace OpenVectorFormat.ReaderWriter.UnitTests
         public void TestReadOpenjz()
         {
             string testfile = new DirectoryInfo(Path.Combine([Directory.GetCurrentDirectory(), "TestFiles", "ACAM_test.evb"])).FullName;
-            testfile = "V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\Testjob_BA_YB.openjz";
+            testfile = "V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\Testjob_BA_YB.openjz"; //* will probably cause problems (no access to V: for some reason)
             using var reader = new EOSFileReader();
             reader.OpenJob(testfile);
             throw new NotImplementedException();

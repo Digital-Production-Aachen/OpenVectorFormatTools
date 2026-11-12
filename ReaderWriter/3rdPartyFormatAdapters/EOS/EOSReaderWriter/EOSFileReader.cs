@@ -33,11 +33,15 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace OpenVectorFormat.EOSReaderWriter
 {
     public class EOSFileReader : FileReader
     {
+        // replace with your own
+        internal const string currentDirectory = "C:\\Users\\adam-jyotwh08tic1w4s\\source\\repos\\OpenVectorFormatTools";
+
         // --- Class variables for parsing ---
         // Adjust as needed for final converter.
         private WorkPlane _workPlane;
@@ -252,12 +256,12 @@ namespace OpenVectorFormat.EOSReaderWriter
             {
                 try
                 {
-                    string dir = Directory.GetCurrentDirectory()+"\\temp";
+                    string dir = currentDirectory + "\\temp";
                     EOS_API.EosError[] error = new EOS_API.EosError[8];
-                    error[0] = EOS_API.Eos_InitializeApi("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.log.config");
-                    error[1] = EOS_API.EosTaskGen_LoadMachineConfiguration("V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\DefaultMachineConfigs\\M291");
-                    error[2] = EOS_API.EosTaskGen_LoadOpenJz(EOS_API.DllName, null);
-                    error[3] = EOS_API.EosTaskGen_BeginPreviewCreation(1/*, EOS_VECTORTYPES v*/);
+                    error[0] = EOS_API.Eos_InitializeApi(new StringBuilder(currentDirectory + "eosapi_release\\EosprintApi.log.config"));
+                    error[1] = EOS_API.EosTaskGen_LoadMachineConfiguration(currentDirectory + "eosapi_release\\M291");
+                    error[2] = EOS_API.EosTaskGen_LoadOpenJz(filename, dir);
+                    error[3] = EOS_API.EosTaskGen_BeginPreviewCreation(1, 3);
                     error[4] = EOS_API.EosTaskGen_WaitForPreviewCreation();
                     error[5] = EOS_API.EosTaskGen_GetPreviewCreationResult();
 
@@ -276,7 +280,6 @@ namespace OpenVectorFormat.EOSReaderWriter
                 }
                 catch (Exception e)
                 {
-                    EOS_API.Eos_DeinitializeApi();
                     throw e;
                 }
                 /*using(ZipArchive archive = new ZipArchive(new FileStream(filename, FileMode.Open, FileAccess.Read)))
@@ -388,7 +391,8 @@ namespace OpenVectorFormat.EOSReaderWriter
 
         public static class EOS_API
         {
-            internal const string DllName = "V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.dll";
+            internal const string DllName = currentDirectory + "eosapi_release\\EosprintApi.dll";
+                // "V:\\Transfer\\DAP_TRANSFER\\Erb\\EOS\\EOSPRINT 2_11 SDK\\bin\\x64\\release\\EosprintApi.dll"; // hat da keinen Zugriff drauf?
 
             public enum EosError
             {
@@ -700,24 +704,24 @@ namespace OpenVectorFormat.EOSReaderWriter
             }
 
 
-            [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError Eos_InitializeApi(string logPath = null); //* dun, aber wie Lizenz?
+            [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+            public static extern EosError Eos_InitializeApi(StringBuilder logPath ); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
             public static extern EosError Eos_DeinitializeApi(); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_LoadOpenJz(string pathToOpenJz, string tempExtractPath); //* dun
+            public static extern EosError EosTaskGen_LoadOpenJz(string pathToOpenJz, string tempExtractPath); //* strings are special (annnoying) => wchar_t[]
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_LoadMachineConfiguration(string configPath); //* dun
+            public static extern EosError EosTaskGen_LoadMachineConfiguration(string configPath); //* weird string again
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_BeginPreviewCreation(uint layerIndex/*, vecortypes vectorTypes*/); //* was ist vectortypes? I'd implement as a byte with 1,2,3 as values ('|' works)
+            public static extern EosError EosTaskGen_BeginPreviewCreation(uint layerIndex, uint vectorTypes); //* dun, HATCHING = 1, PART_BOUNDARY = 2, both = 3
             //* layerIndex fängt bei 1 an 
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-            public static extern EosError EosTaskGen_WaitForPreviewCreation(double millisecWaitTime = double.PositiveInfinity); //* dun
+            public static extern EosError EosTaskGen_WaitForPreviewCreation(ulong millisecWaitTime = 0); //* dun
 
             [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
             public static extern EosError EosTaskGen_GetPreviewCreationResult(); //* dun
