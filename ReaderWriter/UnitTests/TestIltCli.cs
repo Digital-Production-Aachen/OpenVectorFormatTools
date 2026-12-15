@@ -78,7 +78,7 @@ namespace OpenVectorFormat.ReaderWriter.UnitTests
             //Test
             CliFileAccess cliFileTest = new CliFileAccess();
             cliFileTest.OpenFile(cliFile.FullName);
-            Assert.AreEqual(dataFormat, cliFileTest.Header.DataFormat);
+            Assert.AreEqual(cliFileTest.Header.DataFormat, dataFormat);
             TestCLIFile(cliFileTest);
         }
 
@@ -96,7 +96,7 @@ namespace OpenVectorFormat.ReaderWriter.UnitTests
             //Test
             CliFileAccess cliFileTest = new CliFileAccess();
             cliFileTest.OpenFile(cliFile.FullName);
-            Assert.AreEqual(dataFormat, cliFileTest.Header.DataFormat);
+            Assert.AreEqual(cliFileTest.Header.DataFormat, dataFormat);
             TestCLIFile(cliFileTest);
         }
 
@@ -115,6 +115,25 @@ namespace OpenVectorFormat.ReaderWriter.UnitTests
             cliFileTest.OpenFile(cliFile.FullName);
 
             Assert.AreEqual(CliFormatSettings.Instance.FormatForEOS, true);
+            TestCLIFile(cliFileTest);
+        }
+
+        [DynamicData("OvfFiles")]
+        [DataTestMethod]
+        public void TestWriteCliFileForCliPlus(FileInfo fileName)
+        {
+            var cliFile = new FileInfo(Path.GetTempFileName() + ".cli");
+
+            var progress = new FileReaderWriterProgress();
+            var dataFormat = DataFormatType.ASCII;
+            CliFormatSettings.Instance.dataFormatType = dataFormat;
+            CliFileAccess.CliPlus = true;
+            FileReaderWriterFactory.FileConverter.ConvertAsync(fileName, cliFile, progress).GetAwaiter().GetResult();
+
+            //Test
+            CliFileAccess cliFileTest = new CliFileAccess();
+            cliFileTest.OpenFile(cliFile.FullName);
+            Assert.AreEqual(cliFileTest.Header.DataFormat, dataFormat);
             TestCLIFile(cliFileTest);
         }
 
