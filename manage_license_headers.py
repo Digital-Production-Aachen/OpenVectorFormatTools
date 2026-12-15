@@ -59,9 +59,13 @@ header_end = license_header.rsplit("\n",1)[-1]
 ci_mode = False
 if (len(sys.argv) > 1 and sys.argv[1].lower() == "ci"):
     ci_mode = True
+    print("license checker script (running in CI mode)")
+else:
+    print("license checker script")
+print(f"python version: {sys.version}")
+print()
 
 success = True
-
 reg_patterns = []
 for i in range(len(exclude_list)):
     exclude_list[i] = exclude_list[i].replace("/", os.sep.replace("\\", "\\\\"))
@@ -83,7 +87,8 @@ for subdir, dirs, files in os.walk(r'.'):
         # check if file is in the list of supported file types
         file_ext = "." + filepath.rsplit(".", 1)[-1]
         if file_ext in file_types:
-                        
+            
+            print(f"checking: {filepath}")
             with open(filepath, "r") as source_handle:
                 source_file = source_handle.read()
 

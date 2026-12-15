@@ -18,7 +18,7 @@ jobs:
         submodules: true
         
     - name: Check license headers
-      run: python manage_license_headers.py ci
+      run: python -X utf8=1 manage_license_headers.py ci
     
   build_and_test:
     runs-on: ${{ matrix.os }}

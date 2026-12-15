@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
 ---- Copyright End ----
 */
 
-﻿using Google.Protobuf;
+using Google.Protobuf;
 using OpenVectorFormat;
 using OpenVectorFormat.OVFReaderWriter;
 using System;

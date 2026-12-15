@@ -70,7 +70,7 @@ namespace OpenVectorFormat.ILTFileReader {
 			get;
 		}
         /// <summary>
-        /// Mandatory: Units indicates the units of the coordinates in mm, e.g. Units = 0.001 means that each unit of the file is 0.001 mm -> units are µm.
+        /// Mandatory: Units indicates the units of the coordinates in mm, e.g. Units = 0.001 means that each unit of the file is 0.001 mm -> units are um.
         /// </summary>
 		float Units
         {
