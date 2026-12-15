@@ -91,7 +91,7 @@ namespace OpenVectorFormat.ReaderWriter.UnitTests
             var progress = new FileReaderWriterProgress();
             var dataFormat = DataFormatType.ASCII;
             CliFormatSettings.Instance.dataFormatType = dataFormat;
-            FileReaderWriterFactory.FileConverter.ConvertAsync(fileName, cliFile, progress).GetAwaiter().GetResult();
+            FileConverter.Convert(fileName, cliFile, progress);
 
             //Test
             CliFileAccess cliFileTest = new CliFileAccess();

@@ -36,13 +36,20 @@ namespace ILTFileReader.OVFToCLIAdapter
     {
         private VectorBlock polyBlock;
 
-        public Direction Dir => Direction.clockwise;
+        public Direction Dir => _dir;
+        private readonly Direction _dir = Direction.openLine;
 
         public OVFCliPolyline(VectorBlock polyBlock)
         {
             this.polyBlock = polyBlock ?? throw new ArgumentNullException(nameof(polyBlock));
             if (polyBlock.VectorDataCase != VectorBlock.VectorDataOneofCase.LineSequence)
                 throw new ArgumentException($"invalid vector data case {polyBlock.VectorDataCase}, must be LineSequence");
+            if (polyBlock.LineSequence.IsClosed())
+            {
+                if (polyBlock.LineSequence.SignedArea() > 0) _dir = Direction.counterClockwise;
+                else _dir = Direction.clockwise;
+            }
+            else { _dir = Direction.openLine; }
         }
 
         public IList<IPoint2D> Points

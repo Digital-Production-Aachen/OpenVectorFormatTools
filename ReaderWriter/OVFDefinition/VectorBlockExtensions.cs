@@ -737,5 +737,40 @@ namespace OpenVectorFormat
 
             return list;
         }
+
+        /// <summary>
+        /// Check if the first point is identical to the last.
+        /// </summary>
+        /// <param name="lineSequence"></param>
+        /// <returns></returns>
+        public static bool IsClosed(this VectorBlock.Types.LineSequence lineSequence)
+        {
+            int count = lineSequence.Points.Count;
+            if (count == 0) return false;
+            return (lineSequence.Points[0] == lineSequence.Points[count - 1]
+                && lineSequence.Points[1] == lineSequence.Points[count - 2]);
+        }
+
+        /// <summary>
+        /// Calculate signed area, assuming a closed polyline, i.e. Points[0] == Points[N].
+        /// Positive means CCW winding order, Negative means CW winding order.
+        /// </summary>
+        /// <param name="lineSequence"></param>
+        /// <returns></returns>
+        public static double SignedArea(this VectorBlock.Types.LineSequence lineSequence)
+        {
+            // disregard the last point, must be identical to first point
+            var span = lineSequence.Points.AsSpan().Slice(0, lineSequence.Points.Count - 2);
+            double signedArea_2 = 0;
+            for (int i = 0; i < span.Length / 2; i++)
+            {
+                double x_i = span[(2 * i + 0) % span.Length];
+                double y_i = span[(2 * i + 1) % span.Length];
+                double x_iplus1 = span[(2 * i + 3) % span.Length];
+                double y_iplus1 = span[(2 * i + 4) % span.Length];
+                signedArea_2 += (x_i * y_iplus1) - (x_iplus1 * y_i);
+            }
+            return 0.5 * signedArea_2;
+        }
     }
 }
